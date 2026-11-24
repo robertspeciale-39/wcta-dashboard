@@ -769,9 +769,9 @@ const ROUNDS = ['R1', 'R2', 'State', 'Semis'];
 const ROUND_NAME = { R1: 'Round 1', R2: 'Round 2', State: 'State Round', Semis: 'Semi-Finals' };
 const ROUND_SHORT = { R1: 'R1', R2: 'R2', State: 'STATE', Semis: 'SEMIS' };
 const HOME = 'west-cta';
-const C = { green: '#00FF41', greenD: '#0b9e35', red: '#C41E3A', gold: '#FFD700', amber: '#FFA500', silver: '#C0C0C0',
+const C = { green: '#00FF41', greenD: '#0b9e35', red: '#C41E3A', gold: '#FFD700', amber: '#FFA500', silver: '#C0C0C0', plat: '#E5E4E2',
   fg: '#CFE8D0', mute: '#6b7a7a', dim: '#3a4a4a', bright: '#e9ffec', bg: '#0A0E27' };
-const TIER_COLOR = { Platinum: C.gold, Gold: C.amber, Silver: C.silver };
+const TIER_COLOR = { Platinum: C.plat, Gold: C.amber, Silver: C.silver };
 const TEAM_COLORS = ['#00FF41', '#00BFFF', '#FFD700', '#FF69B4', '#FFA500', '#7CFC00', '#DDA0DD', '#20B2AA', '#F0E68C',
   '#87CEEB', '#FF6347', '#9370DB', '#C0C0C0', '#32CD32', '#FF4500', '#E9FFEC'];
 const SITE_FALLBACK = ['#00BFFF', '#FF69B4', '#DDA0DD', '#20B2AA', '#F0E68C', '#FF6347', '#87CEEB', '#FFA500', '#9370DB', '#7CFC00'];
@@ -1476,7 +1476,7 @@ function renderOverview() {
   $('ov-radar-tag').textContent = `◆ ${ROUND_SHORT[round]} · SWEEP`;
 
   // tier ring + percentile
-  const parts = [{ n: cnt('Platinum'), color: C.gold, l: 'Platinum' }, { n: cnt('Gold'), color: C.amber, l: 'Gold' }, { n: cnt('Silver'), color: C.silver, l: 'Silver' }];
+  const parts = [{ n: cnt('Platinum'), color: C.plat, l: 'Platinum' }, { n: cnt('Gold'), color: C.amber, l: 'Gold' }, { n: cnt('Silver'), color: C.silver, l: 'Silver' }];
   const tiered = parts.reduce((a, p) => a + p.n, 0);
   chart('ov-ring', drawRing({ parts, center: tiered || ts.length, sub: tiered ? 'TIERED TEAMS' : 'NO TIERS YET' }));
   const pcts = ts.map(t => pctOf(t, season, round)).filter(nn);
