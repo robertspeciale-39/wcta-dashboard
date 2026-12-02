@@ -5,10 +5,10 @@
 //   or  { season, round, clear: "<number>" }            (delete that team's row for the round)
 const NUM_FIELDS = ["linux","win_desktop","win_server","packet_quiz","packet_image",
   "packet_total","adjust","total","nv_rank","natl_rank","natl_pct",
-  "cisco_score","boeing_score","web_score","img_score"];
+  "cisco_score","boeing_score","web_score","img_score","cum_natl_rank"];
 const TEXT_FIELDS = ["tier","adv"];
 const ALL = ["number","name", ...NUM_FIELDS.slice(0,5), "packet_total","adjust","total",
-  "nv_rank","natl_rank","natl_pct","tier","adv","cisco_score","boeing_score","web_score","img_score"];
+  "nv_rank","natl_rank","natl_pct","tier","adv","cisco_score","boeing_score","web_score","img_score","cum_natl_rank"];
 const ROUNDS = ["R1","R2","State","Semis"];
 const SEASON_RE = /^\d{2}-\d{2}$/;
 
@@ -70,16 +70,23 @@ export async function onRequestPost({ request, env }) {
   row.name = givenName || row.name || (reg && reg.name) || num;
 
   await env.DB.prepare("DELETE FROM scores WHERE season=?1 AND round=?2 AND number=?3").bind(season, round, num).run();
-  await env.DB.prepare(
+  const insert = (withCum) => env.DB.prepare(
     `INSERT INTO scores (season, round, number, name,
       linux, win_desktop, win_server, packet_quiz, packet_image, packet_total,
       adjust, total, nv_rank, natl_rank, natl_pct, tier, adv,
-      cisco_score, boeing_score, web_score, img_score)
-     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)`
+      cisco_score, boeing_score, web_score, img_score${withCum ? ", cum_natl_rank" : ""})
+     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21${withCum ? ",?22" : ""})`
   ).bind(season, round, num, row.name,
     row.linux, row.win_desktop, row.win_server, row.packet_quiz, row.packet_image, row.packet_total,
     row.adjust, row.total, row.nv_rank, row.natl_rank, row.natl_pct, row.tier, row.adv,
-    row.cisco_score, row.boeing_score, row.web_score, row.img_score).run();
+    row.cisco_score, row.boeing_score, row.web_score, row.img_score,
+    ...(withCum ? [row.cum_natl_rank] : [])).run();
+  try { await insert(true); }
+  catch (e) {
+    // migrations/002 not run yet: save everything except the combined rank
+    if (!/cum_natl_rank/i.test(String(e && e.message))) throw e;
+    await insert(false);
+  }
 
   // Keep the registry in step (team → school)
   if (!reg) {

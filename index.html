@@ -196,6 +196,13 @@ select option{background:var(--bg-1)}
 .stat-box .sv{font-size:28px;font-weight:800;color:var(--green)}
 .stat-box .sd{font-size:11px;color:var(--mute);margin-top:4px}
 
+/* COACH'S INSIGHTS */
+.focus-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.focus-item{border:1px solid var(--line-dim);border-left:3px solid var(--c);padding:8px 10px;font-size:12px}
+.focus-item .fn{color:var(--fg)}.focus-item .fa{color:var(--c);float:right;font-weight:700}
+.focus-item .fs{display:block;color:var(--mute);font-size:10px;letter-spacing:.12em;margin-top:3px;text-transform:uppercase}
+.bub-tag{font-size:9px;color:var(--amber);border:1px solid var(--amber);padding:1px 5px;letter-spacing:.15em;margin-left:6px}
+
 /* RADAR CHART STYLES */
 .radar-wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
 
@@ -305,6 +312,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
 .grid-tbl .ro{color:var(--mute);font-variant-numeric:tabular-nums}
 .grid-tbl .rk-col{display:none}
 .show-ranks .grid-tbl .rk-col{display:table-cell}
+.show-ranks:not(.show-cum) .grid-tbl .cum-col{display:none}
 .status-line{font-size:11px;letter-spacing:.1em;color:var(--mute);min-height:1.6em;margin-top:10px}
 .status-line.ok{color:var(--green)}.status-line.err{color:#ff6b6b}
 .hint{font-size:11px;color:var(--mute);letter-spacing:.06em;line-height:1.6}
@@ -403,7 +411,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
   <button data-page="scoreboard">Scoreboard</button>
   <button data-page="entry">Data Entry</button>
   <button data-page="sites">Sites &amp; Teams</button>
-  <button data-page="analytics">Analytics</button>
+  <button data-page="insights">Coach's Insights</button>
   <button data-page="semis">Semi-Finals</button>
   <div class="sp"></div>
 </nav>
@@ -562,7 +570,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
     <span class="ctrl-label">Season:</span><select id="sb-season"></select>
     <span class="ctrl-label">Round:</span>
     <select id="sb-round">
-      <option value="ALL">All Rounds</option><option value="R1">Round 1</option><option value="R2">Round 2</option>
+      <option value="ALL">All Rounds</option><option value="R1">Round 1</option><option value="R2">Round 2</option><option value="COMBO">R1 + R2 Combined</option>
       <option value="State">State</option><option value="Semis">Semi-Finals</option>
     </select>
     <span class="ctrl-label">School:</span><select id="sb-site"></select>
@@ -604,6 +612,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
       <button class="btn" id="sb-next">Next ▸</button>
       <span style="margin-left:8px" id="sb-total-info"></span>
     </div>
+    <p class="hint" id="sb-note" style="display:none;margin-top:10px"><b>Combined</b> = Round 1 total + Round 2 total. Teams missing either round are left out. <b>NV Rank</b> ranks every tracked team on this dashboard. <b>Natl Rank</b> is CyberPatriot's official combined rank when it's entered (Data Entry → R2 → Cum Natl); <b>~</b> marks an estimate from the average of each team's R1 and R2 national percentiles. Tier is the Round 2 tier.</p>
   </div>
 </div>
 
@@ -628,7 +637,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
           <th class="n">Linux</th><th class="n">Windows</th><th class="n">Server</th>
           <th class="n">Pkt Quiz</th><th class="n">Pkt Image</th><th class="n">Adjust</th><th class="n">Total</th>
           <th>Tier</th><th>Adv.</th>
-          <th class="n rk-col">NV Rank</th><th class="n rk-col">Natl Rank</th><th class="n rk-col">Natl %</th>
+          <th class="n rk-col">NV Rank</th><th class="n rk-col">Natl Rank</th><th class="n rk-col">Natl %</th><th class="n rk-col cum-col" title="Official Round 1 + Round 2 combined national rank, if CyberPatriot publishes it">Cum Natl</th>
           <th></th>
         </tr></thead>
         <tbody id="e-body"></tbody>
@@ -636,7 +645,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
     </div>
   </div>
   <div class="status-line" id="e-status" role="status" aria-live="polite"></div>
-  <p class="hint" style="margin-top:6px">Type a score and press <b>Tab</b> or <b>Enter</b>; it saves when you leave the box. <b>Enter</b> drops to the same column on the next team. Total adds itself up (images + packet + adjust) unless you type your own. Natl % fills in from Natl Rank ÷ Teams Nationwide. Teams come from <button class="btn" style="padding:2px 8px" data-goto="sites">Sites &amp; Teams</button>.</p>
+  <p class="hint" style="margin-top:6px">Type a score and press <b>Tab</b> or <b>Enter</b>; it saves when you leave the box. <b>Enter</b> drops to the same column on the next team. Total adds itself up (images + packet + adjust) unless you type your own. Natl % fills in from Natl Rank ÷ Teams Nationwide. On <b>R2</b>, the <b>Cum Natl</b> column takes the official Round 1 + 2 combined national rank if CyberPatriot publishes one; the Scoreboard estimates it when it is blank. Teams come from <button class="btn" style="padding:2px 8px" data-goto="sites">Sites &amp; Teams</button>.</p>
 
   <div class="hero" style="margin-top:22px">
     <div class="panel">
@@ -691,27 +700,80 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
   <div id="st-list"></div>
 </div>
 
-<!-- ═════════════ PAGE: ANALYTICS ═════════════ -->
-<div id="page-analytics" class="page">
+<!-- ═════════════ PAGE: COACH'S INSIGHTS ═════════════ -->
+<div id="page-insights" class="page">
   <div class="ctrl-bar" style="margin-top:18px">
-    <span class="ctrl-label">School:</span><select id="an-site" class="site-sel"></select>
+    <span class="ctrl-label">Season:</span><select id="in-season"></select>
+    <span class="ctrl-label">School:</span><select id="in-site" class="site-sel"></select>
   </div>
+
   <div class="sec" style="margin-top:12px">
-    <div class="sec-head"><span class="num">§ 04</span><span class="ttl">YoY Tier Advancement — State Round</span><span class="rule"></span><span class="meta" id="an-meta"></span></div>
+    <div class="sec-head"><span class="num">§ 01</span><span class="ttl">Weak-Spot Heatmap</span><span class="rule"></span><span class="meta" id="in-heat-meta"></span></div>
+    <div class="ctrl-bar"><span class="ctrl-label">Round:</span><select id="in-round"></select>
+      <span class="hint">Each score as a % of the best score any tracked team posted in that category this round.</span></div>
     <div class="panel">
-      <div class="phead"><span class="id">[A-06]</span> ADVANCEMENT TO SEMIS BY SEASON &amp; TIER</div>
-      <div class="pbody" id="an-adv-body"></div>
-    </div>
-    <div class="panel" style="margin-top:22px">
-      <div class="phead"><span class="id">[A-07]</span> TEAMS ADVANCED TO SEMIS — BY TIER &amp; SEASON</div>
-      <div class="pbody"><canvas class="cv" id="an-adv-chart" data-h="240"></canvas>
-        <div class="legend-row"><span class="k" style="--c:#FFD700"><i></i>Platinum</span><span class="k" style="--c:#FFA500"><i></i>Gold</span><span class="k" style="--c:#C0C0C0"><i></i>Silver</span></div>
+      <div class="phead"><span class="id">[I-01]</span> TEAM × CATEGORY · % OF BEST <span class="tag" id="in-heat-tag">◆</span></div>
+      <div class="pbody"><canvas class="cv" id="in-heat" data-h="240"></canvas>
+        <div class="legend-row"><span class="k" style="--c:#00FF41"><i></i>80%+ solid</span><span class="k" style="--c:#FFA500"><i></i>50–79% work on it</span><span class="k" style="--c:#ff4d5e"><i></i>under 50% priority</span><span class="k" style="--c:#e9ffec"><i></i>outlined = team's weakest</span></div>
       </div>
     </div>
     <div class="panel" style="margin-top:22px">
-      <div class="phead"><span class="id">[A-08]</span> TIER COUNT AFTER ROUND 2 — YEAR OVER YEAR</div>
-      <div class="pbody"><canvas class="cv" id="an-tier-chart" data-h="240"></canvas>
-        <div class="legend-row"><span class="k" style="--c:#FFD700"><i></i>Platinum</span><span class="k" style="--c:#FFA500"><i></i>Gold</span><span class="k" style="--c:#C0C0C0"><i></i>Silver</span></div>
+      <div class="phead"><span class="id">[I-02]</span> COACHING FOCUS · WEAKEST AREA PER TEAM</div>
+      <div class="pbody" id="in-focus"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="num">§ 02</span><span class="ttl">Points Lost to Penalties</span><span class="rule"></span><span class="meta" id="in-pen-meta"></span></div>
+    <div class="panel">
+      <div class="phead"><span class="id">[I-03]</span> PENALTY REGISTERS <span class="tag" id="in-pen-tag">◆</span></div>
+      <div class="registers" id="in-pen-regs"></div>
+    </div>
+    <div class="hero">
+      <div class="panel">
+        <div class="phead"><span class="id">[I-04]</span> PENALTIES BY TEAM · THIS SEASON</div>
+        <div style="overflow-x:auto"><table class="lb" id="in-pen-table"></table></div>
+      </div>
+      <div class="panel">
+        <div class="phead"><span class="id">[I-05]</span> POINTS LOST BY ROUND · EVERY SEASON</div>
+        <div class="pbody"><canvas class="cv" id="in-pen-chart" data-h="240"></canvas><div class="legend-row"><span class="k" style="--c:#00BFFF"><i></i>Round 1</span><span class="k" style="--c:#00FF41"><i></i>Round 2</span><span class="k" style="--c:#FFD700"><i></i>State</span><span class="k" style="--c:#FF69B4"><i></i>Semi-Finals</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="num">§ 03</span><span class="ttl">Tier Bubble Watch · R1 + R2 Combined</span><span class="rule"></span><span class="meta" id="in-bub-meta"></span></div>
+    <div class="panel">
+      <div class="phead"><span class="id">[I-06]</span> COMBINED SCORE vs TIER CUT LINES <span class="tag">◆ HOVER A DOT</span></div>
+      <div class="pbody"><canvas class="cv" id="in-bubble" data-h="250"></canvas>
+        <p class="hint" style="margin-top:8px">Shaded bands are where the cut lines must sit, based on the tiers tracked teams actually got: between the highest score in the lower tier and the lowest score in the higher tier. Bright dots are the selected school.</p></div>
+    </div>
+    <div class="hero">
+      <div class="panel">
+        <div class="phead"><span class="id">[I-07]</span> DISTANCE TO THE LINES</div>
+        <div style="overflow-x:auto"><table class="lb" id="in-bub-table"></table></div>
+      </div>
+      <div class="panel">
+        <div class="phead"><span class="id">[I-08]</span> CUT-LINE HISTORY · ALL SEASONS</div>
+        <div style="overflow-x:auto"><table class="lb" id="in-cuts"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="num">§ 04</span><span class="ttl">Postseason Funnel</span><span class="rule"></span><span class="meta" id="in-fun-meta"></span></div>
+    <div class="panel">
+      <div class="phead"><span class="id">[I-09]</span> TEAMS STILL COMPETING · ROUND BY ROUND, EVERY SEASON</div>
+      <div class="pbody"><canvas class="cv" id="in-funnel" data-h="250"></canvas><div class="legend-row"><span class="k" style="--c:#00BFFF"><i></i>Round 1</span><span class="k" style="--c:#00FF41"><i></i>Round 2</span><span class="k" style="--c:#FFD700"><i></i>State</span><span class="k" style="--c:#FF69B4"><i></i>Semi-Finals</span></div></div>
+    </div>
+    <div class="hero">
+      <div class="panel">
+        <div class="phead"><span class="id">[I-10]</span> FUNNEL TABLE</div>
+        <div style="overflow-x:auto"><table class="lb" id="in-fun-table"></table></div>
+      </div>
+      <div class="panel">
+        <div class="phead"><span class="id">[I-11]</span> STATE → SEMIS ADVANCEMENT BY TIER</div>
+        <div class="pbody" id="in-adv"></div>
       </div>
     </div>
   </div>
@@ -1628,34 +1690,94 @@ function getAllRows() {
   }
   return out;
 }
+// R1 + R2 combined standings for one season (ranked across every tracked team)
+function combinedFor(season) {
+  const r1 = new Map(rowsFor(season, 'R1', 'ALL').filter(t => nn(t.total)).map(t => [t.number, t]));
+  const N = nationwide(season, 'R2') || nationwide(season, 'R1');
+  const out = [];
+  for (const t2 of rowsFor(season, 'R2', 'ALL')) {
+    const t1 = r1.get(t2.number);
+    if (!t1 || !nn(t2.total)) continue;
+    const combined = Math.round((t1.total + t2.total) * 100) / 100;
+    const p1 = pctOf(t1, season, 'R1'), p2 = pctOf(t2, season, 'R2');
+    let cnatl = null, cpct = null, est = false;
+    if (nn(t2.cum_natl_rank)) { cnatl = t2.cum_natl_rank; cpct = N ? cnatl / N : null; }
+    else if (nn(p1) && nn(p2)) { cpct = (p1 + p2) / 2; cnatl = N ? Math.max(1, Math.round(cpct * N)) : null; est = true; }
+    out.push({ season, round: 'R1+R2', number: t2.number, name: t2.name || t1.name, site: t2.site, siteName: siteName(t2.site),
+      r1: t1.total, r2: t2.total, combined, cnatl, cpct, est, tier: t2.tier || null, t1, t2 });
+  }
+  out.sort((a, b) => b.combined - a.combined || (b.r2 - a.r2));
+  out.forEach((r, i) => { r.cnv = (i && r.combined === out[i - 1].combined) ? out[i - 1].cnv : i + 1; r.rank = r.cnv; });
+  return out;
+}
+const SB_HEAD_COMBO = `<tr>
+  <th class="sortable" data-col="season">Season</th><th class="sortable" data-col="rank">#</th>
+  <th class="sortable" data-col="name">Team</th><th class="sortable" data-col="siteName">School</th>
+  <th class="n sortable" data-col="r1">R1 Total</th><th class="n sortable" data-col="r2">R2 Total</th>
+  <th class="n sortable" data-col="combined">Combined</th><th class="n sortable" data-col="cnv">NV Rank</th>
+  <th class="n sortable" data-col="cnatl">Natl Rank</th><th class="n sortable" data-col="cpct">Natl %</th>
+  <th class="sortable" data-col="tier">R2 Tier</th></tr>`;
+let SB_HEAD_STD = null, sbMode = 'std';
 function renderScoreboard() {
   const season = $('sb-season').value, round = $('sb-round').value, tier = $('sb-tier').value, sid = $('sb-site').value;
   const q = ($('sb-search').value || '').toLowerCase();
-  let rows = getAllRows();
-  if (season !== 'ALL') rows = rows.filter(r => r.season === season);
-  if (round !== 'ALL') rows = rows.filter(r => r.round === round);
+  const thead = $('sb-table').tHead;
+  if (!SB_HEAD_STD) SB_HEAD_STD = thead.innerHTML;
+  const mode = round === 'COMBO' ? 'combo' : 'std';
+  if (mode !== sbMode) {
+    sbMode = mode; thead.innerHTML = mode === 'combo' ? SB_HEAD_COMBO : SB_HEAD_STD;
+    sbSortCol = mode === 'combo' ? 'combined' : 'total'; sbSortDir = -1;
+  }
+  $('sb-note').style.display = mode === 'combo' ? '' : 'none';
+  let rows;
+  if (mode === 'combo') rows = (season === 'ALL' ? seasonsAsc() : [season]).flatMap(combinedFor);
+  else {
+    rows = getAllRows();
+    if (season !== 'ALL') rows = rows.filter(r => r.season === season);
+    if (round !== 'ALL') rows = rows.filter(r => r.round === round);
+  }
   if (tier !== 'ALL') rows = rows.filter(r => r.tier === tier);
   if (sid !== 'ALL') rows = rows.filter(r => r.site === sid);
   if (q) rows = rows.filter(r => (r.name || '').toLowerCase().includes(q) || (r.number || '').toLowerCase().includes(q));
   sbData = rows; sbSort(sbSortCol, true);
 }
 function sbSort(col, skip) {
-  if (!skip) { if (col === sbSortCol) sbSortDir *= -1; else { sbSortCol = col; sbSortDir = -1; } }
+  if (!skip) { if (col === sbSortCol) sbSortDir *= -1; else { sbSortCol = col; sbSortDir = ['rank', 'cnv', 'cnatl', 'cpct', 'natl_rank', 'nv_rank', 'pct', 'name', 'siteName'].includes(col) ? 1 : -1; } }
   sbData.sort((a, b) => {
-    let av = a[col] ?? -9999, bv = b[col] ?? -9999;
+    let av = a[col], bv = b[col];
+    if (col === 'tier') { const o = { Platinum: 3, Gold: 2, Silver: 1 }; av = o[av]; bv = o[bv]; }
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1; if (bv == null) return -1;   // blanks always last
     if (typeof av === 'string' || typeof bv === 'string') { av = String(av).toLowerCase(); bv = String(bv).toLowerCase(); }
-    if (av < bv) return sbSortDir; if (av > bv) return -sbSortDir; return 0;
+    if (av < bv) return -sbSortDir; if (av > bv) return sbSortDir; return 0;
   });
   document.querySelectorAll('#sb-table th').forEach(th => { th.classList.remove('sort-asc', 'sort-desc'); if (th.dataset.col === sbSortCol) th.classList.add(sbSortDir > 0 ? 'sort-asc' : 'sort-desc'); });
   sbPageNum = 1; renderSbTable();
 }
 function sbPage(d) { sbPageNum = Math.max(1, Math.min(Math.ceil(sbData.length / SB_PAGE_SIZE) || 1, sbPageNum + d)); renderSbTable(); }
+const tierChip = t => t ? `<span class="tier ${tierClass(t)}">${t.slice(0, 4).toUpperCase()}</span>` : '—';
 function renderSbTable() {
   const total = sbData.length, pages = Math.ceil(total / SB_PAGE_SIZE) || 1, start = (sbPageNum - 1) * SB_PAGE_SIZE;
-  $('sb-count').textContent = `◆ ${total} ROWS`;
+  $('sb-count').textContent = `◆ ${total} ${sbMode === 'combo' ? 'TEAMS · R1 + R2' : 'ROWS'}`;
   $('sb-page-info').textContent = `Page ${sbPageNum} / ${pages}`;
   $('sb-total-info').textContent = `${total} records`;
-  $('sb-body').innerHTML = sbData.slice(start, start + SB_PAGE_SIZE).map(r => `<tr class="${r.site === HOME ? '' : ''}">
+  const page = sbData.slice(start, start + SB_PAGE_SIZE);
+  if (sbMode === 'combo') {
+    $('sb-body').innerHTML = page.map(r => `<tr class="${r.site === HOME ? 'home' : ''}">
+      <td>${r.season}</td>
+      <td class="rk ${r.cnv === 1 ? 'r1' : r.cnv === 2 ? 'r2' : r.cnv === 3 ? 'r3' : ''}"><span class="p">${r.cnv}</span></td>
+      <td class="team-name">${esc(teamLabel(r))}<small>${esc(r.number)}</small></td>
+      <td>${siteTag(r.site)}</td>
+      <td class="n score-cell">${fmt(r.r1)}</td><td class="n score-cell">${fmt(r.r2)}</td>
+      <td class="n"><strong>${r.combined.toFixed(1)}</strong></td>
+      <td class="n">#${r.cnv}</td>
+      <td class="n" ${r.est ? 'title="Estimate: average of R1 and R2 national percentiles" style="color:var(--mute)"' : ''}>${r.cnatl != null ? (r.est ? '~#' : '#') + r.cnatl : '—'}</td>
+      <td class="n" ${r.est ? 'style="color:var(--mute)"' : ''}>${r.cpct != null ? (r.est ? '~' : '') + fmtPct(r.cpct) : '—'}</td>
+      <td>${tierChip(r.tier)}</td></tr>`).join('') ||
+      `<tr><td colspan="11" class="empty">No teams have both Round 1 and Round 2 scores for these filters</td></tr>`;
+    return;
+  }
+  $('sb-body').innerHTML = page.map(r => `<tr>
     <td>${r.season}</td><td>${r.round}</td>
     <td class="rk"><span class="p">${r.rank}</span></td>
     <td class="team-name">${esc(teamLabel(r))}<small>${esc(r.number)}</small></td>
@@ -1667,9 +1789,16 @@ function renderSbTable() {
     <td class="n">${r.nv_rank != null ? '#' + r.nv_rank : '—'}</td>
     <td class="n">${r.natl_rank != null ? '#' + r.natl_rank : '—'}</td>
     <td class="n">${fmtPct(r.pct)}</td>
-    <td>${r.tier ? `<span class="tier ${tierClass(r.tier)}">${r.tier.slice(0, 4).toUpperCase()}</span>` : '—'}</td>
+    <td>${tierChip(r.tier)}</td>
     <td>${r.adv ? '<span class="adv-tag">ADV</span>' : '—'}</td></tr>`).join('') ||
     '<tr><td colspan="16" class="empty">No rows match these filters</td></tr>';
+}
+function exportSbCSV() {
+  if (sbMode !== 'combo') { exportCSV(); return; }
+  const q = v => { v = v ?? ''; v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const head = ['season', 'number', 'name', 'school', 'r1_total', 'r2_total', 'combined', 'nv_rank', 'natl_rank', 'natl_rank_is_estimate', 'natl_pct', 'r2_tier'];
+  const csv = [head.join(','), ...sbData.map(r => [r.season, r.number, r.name, r.siteName, r.r1, r.r2, r.combined, r.cnv, r.cnatl, r.est ? 'yes' : 'no', r.cpct != null ? Math.round(r.cpct * 10000) / 10000 : '', r.tier].map(q).join(','))].join('\n');
+  download(`wcta_r1_r2_combined_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1701,7 +1830,7 @@ function setStatus(id, msg, kind) { const el = $(id); el.textContent = msg || ''
 const ENTRY = { season: null, round: 'R1', site: 'ALL', ranks: false };
 try { const s = JSON.parse(localStorage.getItem('wcta_entry') || '{}'); Object.assign(ENTRY, s); } catch (e) {}
 const saveEntryPrefs = () => { try { localStorage.setItem('wcta_entry', JSON.stringify(ENTRY)); } catch (e) {} };
-const NUMF = ['linux', 'win_desktop', 'win_server', 'packet_quiz', 'packet_image', 'adjust', 'total', 'nv_rank', 'natl_rank'];
+const NUMF = ['linux', 'win_desktop', 'win_server', 'packet_quiz', 'packet_image', 'adjust', 'total', 'nv_rank', 'natl_rank', 'cum_natl_rank'];
 const PARTS = ['linux', 'win_desktop', 'win_server', 'packet_quiz', 'packet_image', 'adjust'];
 let recent = [];
 
@@ -1728,6 +1857,7 @@ function renderEntry() {
   $('e-site').value = sites.some(s => s.id === ENTRY.site) ? ENTRY.site : 'ALL';
   ENTRY.site = $('e-site').value;
   $('page-entry').classList.toggle('show-ranks', ENTRY.ranks);
+  $('page-entry').classList.toggle('show-cum', ENTRY.round === 'R2');
   $('e-ranks-btn').textContent = ENTRY.ranks ? '− Hide Rankings' : '+ Show Rankings';
   $('e-ranks-btn').classList.toggle('active', ENTRY.ranks);
   const { season, round } = ENTRY;
@@ -1759,6 +1889,7 @@ function renderEntry() {
       <td class="n rk-col"><input class="cell" data-f="nv_rank" inputmode="numeric" value="${r.nv_rank ?? ''}"></td>
       <td class="n rk-col"><input class="cell" data-f="natl_rank" inputmode="numeric" value="${r.natl_rank ?? ''}"></td>
       <td class="n rk-col ro" data-pct>${fmtPct(pct)}</td>
+      <td class="n rk-col cum-col"><input class="cell" data-f="cum_natl_rank" inputmode="numeric" value="${r.cum_natl_rank ?? ''}" aria-label="${esc(t.number)} combined national rank"></td>
       <td>${r.number ? `<button class="btn" data-clear title="Remove this team's ${ROUND_NAME[round]} scores" style="padding:3px 8px">✕</button>` : ''}</td>
     </tr>`;
   }).join('');
@@ -1958,28 +2089,238 @@ function initSitesEvents() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// PAGE: ANALYTICS
+// PAGE: COACH'S INSIGHTS
 // ═══════════════════════════════════════════════════════════════
-function renderAnalytics() {
-  const sid = $('an-site').value || HOME;
-  $('an-meta').textContent = sid === 'ALL' ? 'ALL SCHOOLS' : siteName(sid).toUpperCase();
-  const seasons = seasonsAsc();
+const ROUND_COLOR = { R1: '#00BFFF', R2: '#00FF41', State: '#FFD700', Semis: '#FF69B4' };
+const WEAK_CATS = [{ l: 'Linux', f: t => t.linux }, { l: 'Windows', f: t => t.win_desktop }, { l: 'Server', f: t => t.win_server }, { l: 'Packet', f: t => pktOf(t) }];
+const weakColor = p => p < 50 ? '#ff4d5e' : p < 80 ? C.amber : C.green;
+
+// Weak-spot heatmap: absolute 0–100% scale, weakest cell per row outlined
+function drawWeak(cfg) {
+  return (ctx, W, H, t, e, ch) => {
+    const lw = W < 520 ? 110 : 170, hh = 26, nR = cfg.rows.length, nC = cfg.cols.length;
+    if (!nR || !nC) { noData(ctx, W, H, cfg.empty); ch.geom = null; return; }
+    const cw = (W - lw) / nC, rh = (H - hh) / nR, geom = [];
+    ctx.textBaseline = 'middle';
+    cfg.cols.forEach((c, j) => { ctx.fillStyle = C.mute; ctx.font = FONT(10); ctx.textAlign = 'center'; ctx.fillText(c.toUpperCase(), lw + cw * j + cw / 2, hh / 2); });
+    cfg.rows.forEach((r, i) => {
+      ctx.textAlign = 'left'; ctx.fillStyle = C.fg; ctx.font = FONT(10, 500);
+      const mxc = Math.floor(lw / 7) - 1, lbl = r.label.length > mxc ? r.label.slice(0, mxc - 1) + '…' : r.label;
+      ctx.fillText(lbl, 4, hh + rh * i + rh / 2);
+      const rowVals = cfg.vals[i].filter(nn), lo = rowVals.length > 1 ? Math.min(...rowVals) : null;
+      cfg.cols.forEach((_, j) => {
+        const x = lw + cw * j + 2, y = hh + rh * i + 2, w = cw - 4, h = rh - 4, v = cfg.vals[i][j];
+        const appear = Math.max(0, Math.min(1, (e - (i + j) / (nR + nC) * .6) / .4));
+        ctx.strokeStyle = 'rgba(0,255,65,.12)'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+        if (nn(v) && appear > 0) {
+          const col = weakColor(v);
+          ctx.save(); ctx.globalAlpha = appear;
+          ctx.fillStyle = rgba(col, .14 + Math.min(1, v / 100) * .32); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+          if (lo != null && v === lo && v < 100) { ctx.strokeStyle = C.bright; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.setLineDash([]); }
+          ctx.fillStyle = col; ctx.font = FONT(rh > 30 ? 12 : 10, 700); ctx.textAlign = 'center';
+          ctx.fillText(Math.round(v) + '%', x + w / 2, y + h / 2); ctx.restore();
+        } else if (!nn(v)) { ctx.fillStyle = C.dim; ctx.textAlign = 'center'; ctx.font = FONT(10); ctx.fillText('·', x + w / 2, y + h / 2); }
+        geom.push({ x, y, w, h, i, j, v });
+      });
+    });
+    ch.geom = geom;
+  };
+}
+function weakHit(cfg) {
+  return (ch, mx, my) => {
+    const g = ch.geom && ch.geom.find(q => mx >= q.x && mx <= q.x + q.w && my >= q.y && my <= q.y + q.h);
+    if (!g || !nn(g.v)) return null;
+    const raw = cfg.raw[g.i][g.j];
+    return { key: g.i + ':' + g.j, html: `<b>${esc(cfg.rows[g.i].label)}</b> · ${esc(cfg.cols[g.j])}<br>Scored ${fmt(raw.v)} of best ${fmt(raw.best)} → ${Math.round(g.v)}%` };
+  };
+}
+
+// Bubble watch strip: x = combined score, one lane per tier, cut-line bands shaded
+function drawStrip(cfg) {
+  return (ctx, W, H, t, e, ch) => {
+    if (!cfg.points.length) { noData(ctx, W, H, cfg.empty); ch.geom = null; return; }
+    const M = { t: 18, r: 24, b: 28, l: 78 };
+    const lanes = cfg.lanes, laneH = (H - M.t - M.b) / lanes.length;
+    const xs = cfg.points.map(p => p.x), span = Math.max(...xs) - Math.min(...xs) || 50;
+    const x0 = Math.floor((Math.min(...xs) - span * .04) / 10) * 10, x1 = Math.ceil((Math.max(...xs) + span * .04) / 10) * 10;
+    const X = v => M.l + (v - x0) / (x1 - x0) * (W - M.l - M.r);
+    // axis
+    ctx.strokeStyle = 'rgba(0,255,65,.07)'; ctx.fillStyle = C.dim; ctx.font = FONT(9); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    for (let i = 0; i <= 6; i++) { const v = x0 + (x1 - x0) * i / 6, x = X(v); ctx.beginPath(); ctx.moveTo(x, M.t); ctx.lineTo(x, H - M.b); ctx.stroke(); ctx.fillText(Math.round(v), x, H - 10); }
+    // bands
+    cfg.bands.forEach(b => {
+      const xa = X(b.lo), xb = Math.max(X(b.hi), xa + 2);
+      ctx.fillStyle = rgba(b.color, .13); ctx.fillRect(xa, M.t, xb - xa, H - M.t - M.b);
+      ctx.strokeStyle = rgba(b.color, .6); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xa, M.t); ctx.lineTo(xa, H - M.b); ctx.moveTo(xb, M.t); ctx.lineTo(xb, H - M.b); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = b.color; ctx.font = FONT(9, 700); ctx.textAlign = 'center'; ctx.fillText(b.name, (xa + xb) / 2, M.t - 5);
+    });
+    // lanes
+    lanes.forEach((ln, i) => {
+      const y = M.t + laneH * i + laneH / 2;
+      ctx.fillStyle = TIER_COLOR[ln] || C.mute; ctx.font = FONT(10, 700); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(ln === '—' ? 'NO TIER' : ln.toUpperCase(), 4, y);
+      ctx.strokeStyle = 'rgba(0,255,65,.06)'; ctx.beginPath(); ctx.moveTo(M.l, y); ctx.lineTo(W - M.r, y); ctx.stroke();
+    });
+    const geom = [];
+    const order = [...cfg.points].sort((a, b) => a.hl - b.hl);   // selected school drawn on top
+    const lblCount = {};
+    order.forEach(p => {
+      const li = Math.max(0, lanes.indexOf(p.lane)), yc = M.t + laneH * li + laneH / 2;
+      const x = X(x0 + (p.x - x0) * e), col = TIER_COLOR[p.lane] || C.mute;
+      const y = yc + (p.hl ? 0 : ((p.j % 3) - 1) * 5);
+      const hov = ch.hover === p.key;
+      if (p.hl) {
+        glowDot(ctx, x, y, hov ? 7 : 5, col, hov ? 16 : 10);
+        const k = lblCount[li] = (lblCount[li] || 0) + 1;
+        ctx.fillStyle = C.bright; ctx.font = FONT(9, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const up = k % 2 ? -1 : 1, mxl = 14, nm = p.label.length > mxl ? p.label.slice(0, mxl - 1) + '…' : p.label;
+        if (laneH > 34) ctx.fillText(nm, x, y + up * (10 + ((k >> 1) % 2) * 9));
+      } else {
+        ctx.fillStyle = rgba(col, hov ? .9 : .35); ctx.beginPath(); ctx.arc(x, y, hov ? 5 : 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      geom.push({ x, y, p });
+    });
+    ch.geom = geom;
+  };
+}
+function stripHit(ch, mx, my) {
+  if (!ch.geom) return null;
+  let best = null, bd = 81;
+  for (const g of ch.geom) { const d = (g.x - mx) ** 2 + (g.y - my) ** 2; if (d < bd) { bd = d; best = g; } }
+  if (!best) return null;
+  const p = best.p;
+  return { key: p.key, html: `<b>${esc(p.label)}</b> · ${esc(siteName(p.site))}<br>Combined ${fmt(p.x)} · ${p.lane === '—' ? 'no tier yet' : p.lane}` };
+}
+
+function tierBands(rows) {
+  const by = k => rows.filter(r => r.tier === k).map(r => r.combined);
+  const pair = (up, low, name, color) => {
+    const u = by(up), l = by(low);
+    if (!u.length || !l.length) return null;
+    const minU = Math.min(...u), maxL = Math.max(...l);
+    return { name, color, lo: Math.min(minU, maxL), hi: Math.max(minU, maxL), minUpper: minU, maxLower: maxL, overlap: maxL > minU };
+  };
+  return [pair('Platinum', 'Gold', 'PLAT LINE', C.gold), pair('Gold', 'Silver', 'GOLD LINE', C.amber)].filter(Boolean);
+}
+
+function renderInsights() {
+  const ss = seasonsDesc(), selS = $('in-season');
+  const cur = selS.value && DB.seasons[selS.value] ? selS.value : (VIEW.season || ss[0]);
+  selS.innerHTML = ss.map(s => `<option value="${s}">20${s.slice(0, 2)}-${s.slice(3)}</option>`).join('');
+  selS.value = cur;
+  const season = selS.value, sid = $('in-site').value || HOME;
+  if (!season) return;
+  const schoolName = sid === 'ALL' ? 'ALL SCHOOLS' : siteName(sid).toUpperCase();
+  const inSchool = t => sid === 'ALL' || t.site === sid;
+
+  // ── § 01 weak-spot heatmap ──
+  const rs = roundsIn(season), selR = $('in-round');
+  const rPrev = selR.value;
+  selR.innerHTML = (rs.length ? rs : ['R1']).map(r => `<option value="${r}">${ROUND_NAME[r]}</option>`).join('');
+  selR.value = rs.includes(rPrev) ? rPrev : (rs.includes('R2') ? 'R2' : rs[rs.length - 1] || 'R1');
+  const round = selR.value;
+  const all = rowsFor(season, round, 'ALL');
+  const cats = WEAK_CATS.map(c => ({ ...c, best: Math.max(0, ...all.map(c.f).filter(nn)) })).filter(c => c.best > 0);
+  const teams = all.filter(inSchool).filter(t => cats.some(c => nn(c.f(t)))).sort(byTotal);
+  const wc = {
+    rows: teams.map(t => ({ label: teamLabel(t) })), cols: cats.map(c => c.l),
+    vals: teams.map(t => cats.map(c => { const v = c.f(t); return nn(v) ? Math.max(0, v) / c.best * 100 : null; })),
+    raw: teams.map(t => cats.map(c => ({ v: c.f(t), best: c.best }))),
+    empty: 'NO CATEGORY SCORES FOR THIS SCHOOL AND ROUND'
+  };
+  $('in-heat-meta').textContent = `${season} · ${ROUND_NAME[round].toUpperCase()}`;
+  $('in-heat-tag').textContent = `◆ ${schoolName} · ${teams.length} TEAMS`;
+  $('in-heat').dataset.h = 30 + Math.max(2, teams.length) * 30;
+  chart('in-heat', drawWeak(wc), weakHit(wc));
+  const focus = teams.map((t, i) => {
+    const v = wc.vals[i]; let k = -1;
+    v.forEach((x, j) => { if (nn(x) && (k < 0 || x < v[k])) k = j; });
+    return k < 0 ? null : { t, cat: cats[k].l, p: v[k], raw: wc.raw[i][k] };
+  }).filter(Boolean).sort((a, b) => a.p - b.p);
+  $('in-focus').innerHTML = focus.length ? '<div class="focus-grid">' + focus.map(f => `<div class="focus-item" style="--c:${weakColor(f.p)}">
+      <span class="fn">${esc(teamLabel(f.t))}</span><span class="fa">${Math.round(f.p)}%</span>
+      <span class="fs">${f.p >= 100 ? 'Maxed every category' : `${f.cat} · ${fmt(f.raw.v)} of ${fmt(f.raw.best)}`}</span></div>`).join('') + '</div>'
+    : '<div class="empty">No category scores for this selection</div>';
+
+  // ── § 02 penalties ──
+  const penRounds = roundsIn(season);
+  const regList = registry(season).filter(inSchool);
+  const penRows = regList.map(r => {
+    const per = {}; let tot = 0, n = 0;
+    penRounds.forEach(rd => { const row = rowsFor(season, rd, 'ALL').find(x => x.number === r.number); const a = row && nn(row.adjust) && row.adjust < 0 ? row.adjust : null; per[rd] = a; if (a != null) { tot += -a; n++; } });
+    return { r, per, tot, n };
+  }).filter(x => x.n).sort((a, b) => b.tot - a.tot);
+  const lostTot = penRows.reduce((s, x) => s + x.tot, 0), inst = penRows.reduce((s, x) => s + x.n, 0);
+  const byRound = penRounds.map(rd => ({ rd, v: penRows.reduce((s, x) => s + (x.per[rd] ? -x.per[rd] : 0), 0) })).sort((a, b) => b.v - a.v);
+  $('in-pen-meta').textContent = `${season} · ${schoolName}`;
+  $('in-pen-tag').textContent = `◆ ${season}`;
+  setRegs('in-pen-regs', [
+    { k: 'pts_lost', v: fmt(lostTot), s: 'total points taken away', style: lostTot ? 'color:#ff6b6b' : '' },
+    { k: 'teams_hit', v: `${penRows.length}/${regList.length}`, s: 'teams with a penalty' },
+    { k: 'instances', v: String(inst), s: 'penalized team-rounds' },
+    { k: 'worst_round', v: byRound[0] && byRound[0].v ? ROUND_SHORT[byRound[0].rd] : '—', s: byRound[0] && byRound[0].v ? `${fmt(byRound[0].v)} pts lost` : 'no penalties' },
+    { k: 'avg_per_hit', v: penRows.length ? fmt(lostTot / penRows.length) : '—', s: 'per penalized team' }
+  ]);
+  $('in-pen-table').innerHTML = `<thead><tr><th>Team</th>${sid === 'ALL' ? '<th>School</th>' : ''}${penRounds.map(rd => `<th class="n">${ROUND_SHORT[rd]}</th>`).join('')}<th class="n">Lost</th></tr></thead><tbody>` +
+    (penRows.length ? penRows.map(x => `<tr><td class="team-name">${esc(x.r.name || 'Team ' + x.r.number)}<small>${esc(x.r.number)}</small></td>${sid === 'ALL' ? `<td>${siteTag(x.r.site)}</td>` : ''}
+      ${penRounds.map(rd => `<td class="n" style="color:${x.per[rd] ? '#ff6b6b' : 'var(--dim)'}">${x.per[rd] ?? '·'}</td>`).join('')}<td class="n"><strong style="color:#ff6b6b">−${fmt(x.tot)}</strong></td></tr>`).join('')
+      : `<tr><td colspan="${penRounds.length + 3}"><div class="empty">NO PENALTIES THIS SEASON ◆ CLEAN RUN</div></td></tr>`) + '</tbody>';
+  const sa = seasonsAsc();
+  chart('in-pen-chart', drawGrouped({
+    labels: sa, empty: 'NO PENALTIES RECORDED',
+    groups: ROUNDS.map(rd => ({ color: ROUND_COLOR[rd], values: sa.map(s => Math.round(rowsFor(s, rd, sid).reduce((a, t) => a + (nn(t.adjust) && t.adjust < 0 ? -t.adjust : 0), 0))) }))
+  }));
+
+  // ── § 03 bubble watch ──
+  const comb = combinedFor(season), bands = tierBands(comb);
+  const lanes = ['Platinum', 'Gold', 'Silver'].filter(k => comb.some(r => r.tier === k));
+  if (comb.some(r => !r.tier)) lanes.push('—');
+  $('in-bub-meta').textContent = `${season} · ${comb.length} TRACKED TEAMS`;
+  chart('in-bubble', drawStrip({
+    lanes: lanes.length ? lanes : ['—'], bands,
+    points: comb.map((r, j) => ({ key: r.number, x: r.combined, lane: r.tier || '—', label: teamLabel(r), site: r.site, hl: inSchool(r), j })),
+    empty: 'NEEDS ROUND 1 AND ROUND 2 SCORES FOR THIS SEASON'
+  }), stripHit);
+  const minOf = k => { const v = comb.filter(r => r.tier === k).map(r => r.combined); return v.length ? Math.min(...v) : null; };
+  const maxOf = k => { const v = comb.filter(r => r.tier === k).map(r => r.combined); return v.length ? Math.max(...v) : null; };
+  const UP = { Gold: 'Platinum', Silver: 'Gold' }, DOWN = { Platinum: 'Gold', Gold: 'Silver' };
+  const mine = comb.filter(inSchool);
+  $('in-bub-table').innerHTML = `<thead><tr><th>Team</th><th class="n">Combined</th><th>Tier</th><th class="n">To Next Tier</th><th class="n">Cushion</th></tr></thead><tbody>` +
+    (mine.length ? mine.map(r => {
+      const up = UP[r.tier] ? minOf(UP[r.tier]) : null, dn = DOWN[r.tier] ? maxOf(DOWN[r.tier]) : null;
+      const toNext = up != null ? up - r.combined : null, cush = dn != null ? r.combined - dn : null;
+      const bubble = (toNext != null && toNext <= 10) || (cush != null && cush <= 10);
+      return `<tr><td class="team-name">${esc(teamLabel(r))}${bubble ? '<span class="bub-tag">BUBBLE</span>' : ''}<small>${esc(r.number)}</small></td>
+        <td class="n"><strong>${fmt(r.combined)}</strong></td><td>${tierChip(r.tier)}</td>
+        <td class="n" title="Points short of the lowest combined score that earned ${UP[r.tier] || ''}">${toNext != null ? (toNext > 0 ? fmt(toNext) + ' pts' : 'in range') : (r.tier === 'Platinum' ? 'TOP TIER' : '—')}</td>
+        <td class="n" title="Points above the highest combined score in ${DOWN[r.tier] || 'the tier below'}" style="color:${cush != null && cush <= 10 ? 'var(--amber)' : 'inherit'}">${cush != null ? '+' + fmt(cush) : '—'}</td></tr>`;
+    }).join('') : `<tr><td colspan="5"><div class="empty">${comb.length ? 'NO TEAMS FOR THIS SCHOOL WITH BOTH ROUNDS' : 'NEEDS ROUND 1 AND ROUND 2 SCORES'}</div></td></tr>`) + '</tbody>';
+  const cutRows = sa.map(s => ({ s, b: tierBands(combinedFor(s)) })).filter(x => x.b.length).reverse();
+  const bandTxt = b => b ? `${fmt(b.maxLower)} – ${fmt(b.minUpper)}${b.overlap ? ' ⚠' : ''}` : '—';
+  $('in-cuts').innerHTML = `<thead><tr><th>Season</th><th class="n">Platinum line between</th><th class="n">Gold line between</th></tr></thead><tbody>` +
+    (cutRows.length ? cutRows.map(x => `<tr${x.s === season ? ' class="home"' : ''}><td>${x.s}</td><td class="n" style="color:var(--gold)">${bandTxt(x.b.find(b => b.name === 'PLAT LINE'))}</td><td class="n" style="color:var(--amber)">${bandTxt(x.b.find(b => b.name === 'GOLD LINE'))}</td></tr>`).join('')
+      : '<tr><td colspan="3"><div class="empty">Cut lines appear once Round 2 tiers are entered</div></td></tr>') + '</tbody>';
+
+  // ── § 04 postseason funnel ──
+  $('in-fun-meta').textContent = schoolName;
+  const cnt = (s, rd) => rowsFor(s, rd, sid).filter(t => nn(t.total)).length;
+  chart('in-funnel', drawGrouped({ labels: sa, empty: 'NO SCORES FOR THIS SCHOOL', groups: ROUNDS.map(rd => ({ color: ROUND_COLOR[rd], values: sa.map(s => cnt(s, rd)) })) }));
+  const funS = sa.filter(s => ROUNDS.some(rd => cnt(s, rd))).reverse();
+  $('in-fun-table').innerHTML = `<thead><tr><th>Season</th>${ROUNDS.map(rd => `<th class="n">${ROUND_SHORT[rd]}</th>`).join('')}<th class="n">Reached Semis</th></tr></thead><tbody>` +
+    (funS.length ? funS.map(s => { const c = ROUNDS.map(rd => cnt(s, rd)), base = c[0] || c[1];
+      return `<tr${s === season ? ' class="home"' : ''}><td>${s}</td>${c.map(v => `<td class="n">${v || '·'}</td>`).join('')}<td class="n" style="color:var(--green)">${base && getRound(s, 'Semis') ? Math.round(c[3] / base * 100) + '%' : '—'}</td></tr>`; }).join('')
+      : '<tr><td colspan="6"><div class="empty">No scores for this school yet</div></td></tr>') + '</tbody>';
   const isAdv = t => t.adv === 'Adv.' || t.adv === 'Yes';
-  let html = '<table class="lb"><thead><tr><th>Season</th><th>Tier</th><th class="n">Teams at State</th><th class="n">Advanced to Semis</th><th class="n">Rate</th></tr></thead><tbody>';
-  let any = false;
-  seasons.forEach(s => {
+  let html = '<table class="lb"><thead><tr><th>Season</th><th>Tier</th><th class="n">At State</th><th class="n">Advanced</th><th class="n">Rate</th></tr></thead><tbody>', any = false;
+  [...sa].reverse().forEach(s => {
     const st = rowsFor(s, 'State', sid);
     ['Platinum', 'Gold', 'Silver'].forEach(tier => {
-      const all = st.filter(t => t.tier === tier); if (!all.length) return;
-      const adv = all.filter(isAdv); any = true;
-      html += `<tr><td>${s}</td><td><span class="tier ${tierClass(tier)}">${tier.slice(0, 4).toUpperCase()}</span></td><td class="n">${all.length}</td><td class="n" style="color:var(--green)">${adv.length}</td><td class="n">${(adv.length / all.length * 100).toFixed(0)}%</td></tr>`;
+      const a = st.filter(t => t.tier === tier); if (!a.length) return;
+      const adv = a.filter(isAdv); any = true;
+      html += `<tr><td>${s}</td><td>${tierChip(tier)}</td><td class="n">${a.length}</td><td class="n" style="color:var(--green)">${adv.length}</td><td class="n">${Math.round(adv.length / a.length * 100)}%</td></tr>`;
     });
   });
-  $('an-adv-body').innerHTML = any ? html + '</tbody></table>' : '<div class="empty">No state round data for this school yet</div>';
-  const grp = (round, filt) => ['Platinum', 'Gold', 'Silver'].map((tier, j) => ({ color: [C.gold, C.amber, C.silver][j], values: seasons.map(s => rowsFor(s, round, sid).filter(t => t.tier === tier && (!filt || filt(t))).length) }));
-  chart('an-adv-chart', drawGrouped({ groups: grp('State', isAdv), labels: seasons, empty: 'NO ADVANCEMENT DATA' }));
-  const tierRound = s => getRound(s, 'R2') ? 'R2' : 'R1';
-  chart('an-tier-chart', drawGrouped({ groups: ['Platinum', 'Gold', 'Silver'].map((tier, j) => ({ color: [C.gold, C.amber, C.silver][j], values: seasons.map(s => rowsFor(s, tierRound(s), sid).filter(t => t.tier === tier).length) })), labels: seasons, empty: 'NO TIER DATA' }));
+  $('in-adv').innerHTML = any ? html + '</tbody></table>' : '<div class="empty">No state round data for this school yet</div>';
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2026,9 +2367,10 @@ function exportCSV() {
 // ═══════════════════════════════════════════════════════════════
 // NAV, CLOCK, INIT
 // ═══════════════════════════════════════════════════════════════
-const RENDER = { overview: renderOverview, allsites: renderAllSites, schools: renderSchools, scoreboard: renderScoreboard, entry: renderEntry, sites: renderSitesPage, analytics: renderAnalytics, semis: renderSemis };
-const PATH = { overview: 'overview', allsites: 'all-sites', schools: 'schools', scoreboard: 'scoreboard', entry: 'data-entry', sites: 'sites-teams', analytics: 'analytics', semis: 'semi-finals' };
+const RENDER = { overview: renderOverview, allsites: renderAllSites, schools: renderSchools, scoreboard: renderScoreboard, entry: renderEntry, sites: renderSitesPage, insights: renderInsights, semis: renderSemis };
+const PATH = { overview: 'overview', allsites: 'all-sites', schools: 'schools', scoreboard: 'scoreboard', entry: 'data-entry', sites: 'sites-teams', insights: 'coach-insights', semis: 'semi-finals' };
 function showPage(name) {
+  if (name === 'analytics') name = 'insights';   // old bookmarks
   if (!RENDER[name]) name = 'overview';
   CUR_PAGE = name;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
@@ -2055,14 +2397,14 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => showPage
 document.addEventListener('click', ev => { const g = ev.target.closest('[data-goto]'); if (g) { ev.preventDefault(); showPage(g.dataset.goto); window.scrollTo(0, 0); } });
 ['sb-season', 'sb-round', 'sb-tier', 'sb-site'].forEach(id => $(id).onchange = renderScoreboard);
 $('sb-search').oninput = renderScoreboard;
-$('sb-csv').onclick = exportCSV;
+$('sb-csv').onclick = exportSbCSV;
 $('sb-prev').onclick = () => sbPage(-1); $('sb-next').onclick = () => sbPage(1);
-document.querySelectorAll('#sb-table th[data-col]').forEach(th => th.onclick = () => sbSort(th.dataset.col));
-$('an-site').onchange = renderAnalytics;
+$('sb-table').tHead.addEventListener('click', ev => { const th = ev.target.closest('th[data-col]'); if (th) sbSort(th.dataset.col); });
+['in-season', 'in-site', 'in-round'].forEach(id => $(id).onchange = renderInsights);
 $('sm-season').onchange = renderSemis; $('sm-site').onchange = renderSemis;
 initEntryEvents(); initSitesEvents();
 window.addEventListener('resize', () => markDirty());
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (RENDER[h] && h !== CUR_PAGE) showPage(h); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if ((RENDER[h] || h === 'analytics') && h !== CUR_PAGE) showPage(h); });
 
 const startT = Date.now();
 function tick() {
@@ -2081,7 +2423,7 @@ if (!RM) {
   await loadDB();
   fillSeasonSelects();
   const first = (location.hash || '').slice(1);
-  showPage(RENDER[first] ? first : 'overview');
+  showPage(RENDER[first] || first === 'analytics' ? first : 'overview');
 })();
 
 </script>

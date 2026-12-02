@@ -4,7 +4,7 @@ const ROUND_ORDER = ["R1", "R2", "State", "Semis"];
 const TEAM_FIELDS = ["number","name","linux","win_desktop","win_server",
   "packet_quiz","packet_image","packet_total","adjust","total",
   "nv_rank","natl_rank","natl_pct","tier","adv",
-  "cisco_score","boeing_score","web_score","img_score"];
+  "cisco_score","boeing_score","web_score","img_score","cum_natl_rank"];
 
 async function safeAll(env, sql) {
   try { return (await env.DB.prepare(sql).all()).results || []; }
