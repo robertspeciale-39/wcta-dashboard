@@ -634,7 +634,7 @@ nav.tabs button{white-space:nowrap;flex:0 0 auto}
       <table class="grid-tbl" id="e-grid">
         <thead><tr>
           <th>Team #</th><th>Name</th><th>School</th>
-          <th class="n">Linux</th><th class="n">Windows</th><th class="n">Server</th>
+          <th class="n" id="e-h-linux">Linux</th><th class="n" id="e-h-win_desktop">Windows</th><th class="n" id="e-h-win_server">Server</th>
           <th class="n">Pkt Quiz</th><th class="n">Pkt Image</th><th class="n">Adjust</th><th class="n">Total</th>
           <th>Tier</th><th>Adv.</th>
           <th class="n rk-col">NV Rank</th><th class="n rk-col">Natl Rank</th><th class="n rk-col">Natl %</th><th class="n rk-col cum-col" title="Official Round 1 + Round 2 combined national rank, if CyberPatriot publishes it">Cum Natl</th>
@@ -1397,7 +1397,7 @@ function renderLB(tableId, list, opt) {
     { k: '_rank', l: '#', n: false },
     { k: 'name', l: 'Team' },
     ...(opt.showSite ? [{ k: '_site', l: 'School' }] : []),
-    { k: 'linux', l: 'Linux', n: true }, { k: 'win_desktop', l: 'Win', n: true }, { k: 'win_server', l: 'Srv', n: true },
+    ...['linux', 'win_desktop', 'win_server'].map(k => ({ k, l: imgLabels(opt.season, opt.round).short[k], n: true })),
     { k: '_pkt', l: 'Packet', n: true }, { k: 'total', l: 'Total' }, { k: 'tier', l: 'Tier' }
   ];
   const sorted = [...ranked].sort((a, b) => {
@@ -1439,11 +1439,20 @@ function renderLB(tableId, list, opt) {
   });
 }
 
+// Image column labels. From the 2026-27 State Round on, the three images are Debian, Mint and Windows Server.
+function imgLabels(season, round) {
+  const two = round === 'State' && /^\d{2}-\d{2}$/.test(season || '') && season >= '26-27';
+  return two
+    ? { long: { linux: 'Debian', win_desktop: 'Mint', win_server: 'Server' }, short: { linux: 'Debian', win_desktop: 'Mint', win_server: 'Srv' }, head: { linux: 'Debian', win_desktop: 'Mint', win_server: 'Win Server' } }
+    : { long: { linux: 'Linux', win_desktop: 'Windows', win_server: 'Server' }, short: { linux: 'Linux', win_desktop: 'Win', win_server: 'Srv' }, head: { linux: 'Linux', win_desktop: 'Win Desktop', win_server: 'Win Server' } };
+}
+
 // radar config for a season/round: per-site averages (+ optional team)
 function radarAxes(season, round) {
   const all = rowsFor(season, round, 'ALL');
   const pmax = Math.max(0, ...all.map(pktOf).filter(nn));
-  return [{ label: 'Linux', k: 'linux', max: 100 }, { label: 'Windows', k: 'win_desktop', max: 100 }, { label: 'Server', k: 'win_server', max: 100 }, { label: 'Packet', k: '_pkt', max: pmax ? niceMax(pmax) : 100 }];
+  const L = imgLabels(season, round).long;
+  return [{ label: L.linux, k: 'linux', max: 100 }, { label: L.win_desktop, k: 'win_desktop', max: 100 }, { label: L.win_server, k: 'win_server', max: 100 }, { label: 'Packet', k: '_pkt', max: pmax ? niceMax(pmax) : 100 }];
 }
 function catAvg(list, axes) {
   return axes.map(a => { const v = list.map(t => a.k === '_pkt' ? pktOf(t) : t[a.k]).filter(nn); return v.length ? mean(v) : null; });
@@ -1728,6 +1737,7 @@ function renderScoreboard() {
     sbMode = mode; thead.innerHTML = mode === 'combo' ? SB_HEAD_COMBO : SB_HEAD_STD;
     sbSortCol = mode === 'combo' ? 'combined' : 'total'; sbSortDir = -1;
   }
+  if (mode === 'std') { const H = imgLabels(season, round).head; ['linux', 'win_desktop', 'win_server'].forEach(k => { const th = thead.querySelector(`th[data-col="${k}"]`); if (th) th.textContent = H[k]; }); }
   $('sb-note').style.display = mode === 'combo' ? '' : 'none';
   let rows;
   if (mode === 'combo') rows = (season === 'ALL' ? seasonsAsc() : [season]).flatMap(combinedFor);
@@ -1861,6 +1871,7 @@ function renderEntry() {
   $('e-ranks-btn').textContent = ENTRY.ranks ? '− Hide Rankings' : '+ Show Rankings';
   $('e-ranks-btn').classList.toggle('active', ENTRY.ranks);
   const { season, round } = ENTRY;
+  { const L = imgLabels(season, round).long; ['linux', 'win_desktop', 'win_server'].forEach(k => { $('e-h-' + k).textContent = L[k]; }); }
   $('e-nationwide').value = season ? (nationwide(season, round) ?? '') : '';
   const body = $('e-body');
   if (!season) { body.innerHTML = `<tr><td colspan="16"><div class="empty">Create a season to start entering scores.</div></td></tr>`; return; }
@@ -2092,7 +2103,7 @@ function initSitesEvents() {
 // PAGE: COACH'S INSIGHTS
 // ═══════════════════════════════════════════════════════════════
 const ROUND_COLOR = { R1: '#00BFFF', R2: '#00FF41', State: '#FFD700', Semis: '#FF69B4' };
-const WEAK_CATS = [{ l: 'Linux', f: t => t.linux }, { l: 'Windows', f: t => t.win_desktop }, { l: 'Server', f: t => t.win_server }, { l: 'Packet', f: t => pktOf(t) }];
+const weakCats = (season, round) => { const L = imgLabels(season, round).long; return [{ l: L.linux, f: t => t.linux }, { l: L.win_desktop, f: t => t.win_desktop }, { l: L.win_server, f: t => t.win_server }, { l: 'Packet', f: t => pktOf(t) }]; };
 const weakColor = p => p < 50 ? '#ff4d5e' : p < 80 ? C.amber : C.green;
 
 // Weak-spot heatmap: absolute 0–100% scale, weakest cell per row outlined
@@ -2220,7 +2231,7 @@ function renderInsights() {
   selR.value = rs.includes(rPrev) ? rPrev : (rs.includes('R2') ? 'R2' : rs[rs.length - 1] || 'R1');
   const round = selR.value;
   const all = rowsFor(season, round, 'ALL');
-  const cats = WEAK_CATS.map(c => ({ ...c, best: Math.max(0, ...all.map(c.f).filter(nn)) })).filter(c => c.best > 0);
+  const cats = weakCats(season, round).map(c => ({ ...c, best: Math.max(0, ...all.map(c.f).filter(nn)) })).filter(c => c.best > 0);
   const teams = all.filter(inSchool).filter(t => cats.some(c => nn(c.f(t)))).sort(byTotal);
   const wc = {
     rows: teams.map(t => ({ label: teamLabel(t) })), cols: cats.map(c => c.l),
